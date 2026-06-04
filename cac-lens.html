@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>CAC Lens — CAC & Channel Efficiency Analyzer</title>
+<style>
+/* =========================================================================
+   DESIGN TOKENS — change the brand accent in ONE place: --accent below.
+   ========================================================================= */
+:root{
+  --bg:#F8FAFC;
+  --card:#FFFFFF;
+  --text:#0F172A;
+  --muted:#475569;
+  --border:#E2E8F0;
+  --accent:#4F46E5;            /* <-- single accent colour */
+  --accent-soft:#EEF2FF;
+  --green:#16A34A;
+  --amber:#D97706;
+  --red:#DC2626;
+  --green-soft:#DCFCE7;
+  --amber-soft:#FEF3C7;
+  --red-soft:#FEE2E2;
+  --radius:12px;
+  --shadow:0 1px 3px rgba(15,23,42,.06), 0 1px 2px rgba(15,23,42,.04);
+  --maxw:1100px;
+}
+*{box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Inter",Helvetica,Arial,sans-serif;
+  line-height:1.55;
+  font-size:15px;
+}
+.num{font-variant-numeric:tabular-nums; font-feature-settings:"tnum" 1;}
+.wrap{max-width:var(--maxw); margin:0 auto; padding:0 20px;}
+a{color:var(--accent);}
+
+/* Header */
+header.site{padding:28px 0 18px;}
+.brand{display:flex; align-items:center; gap:10px;}
+.brand-mark{width:30px;height:30px;border-radius:8px;background:var(--accent);
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;}
+.brand-mark svg{width:18px;height:18px;display:block;}
+h1{font-size:22px; margin:0; letter-spacing:-.01em;}
+.tagline{color:var(--muted); margin:4px 0 0; font-size:14px;}
+.privacy{margin:10px 0 0; font-size:13px; color:var(--muted);
+  display:inline-flex; align-items:center; gap:7px;}
+.privacy svg{width:14px;height:14px;flex:0 0 auto;color:var(--green);}
+
+/* Cards & layout */
+.card{background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+  box-shadow:var(--shadow); padding:22px; margin:18px 0;}
+.card h2{font-size:16px; margin:0 0 4px;}
+.card .sub{color:var(--muted); font-size:13px; margin:0 0 16px;}
+.section-step{display:inline-flex;align-items:center;justify-content:center;
+  width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent);
+  font-size:12px;font-weight:700;margin-right:8px;flex:0 0 auto;}
+
+/* Forms */
+label{display:block; font-size:13px; font-weight:600; margin:0 0 6px; color:var(--text);}
+.field{margin:0 0 14px;}
+.grid{display:grid; gap:16px;}
+.grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}
+.grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr));}
+.grid.cols-4{grid-template-columns:repeat(4,minmax(0,1fr));}
+select,input[type=text],input[type=number]{
+  width:100%; padding:9px 11px; border:1px solid var(--border); border-radius:8px;
+  background:#fff; color:var(--text); font:inherit; font-size:14px;}
+select:focus,input:focus,button:focus-visible,.tip:focus,th button:focus-visible{
+  outline:2px solid var(--accent); outline-offset:2px;}
+input[type=file]{font:inherit; font-size:13px;}
+.file-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;
+  border:1px dashed var(--border);border-radius:10px;padding:14px;background:#fff;}
+.file-status{font-size:13px;color:var(--muted);}
+.file-status.ok{color:var(--green);font-weight:600;}
+.hint{font-size:12px;color:var(--muted);margin:6px 0 0;}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border);
+  background:#fff;color:var(--text);padding:9px 16px;border-radius:9px;font:inherit;
+  font-size:14px;font-weight:600;cursor:pointer;transition:background .12s,border-color .12s;}
+.btn:hover{background:var(--bg);}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+.btn.primary:hover{background:#4338CA;}
+.btn[disabled]{opacity:.5;cursor:not-allowed;}
+.btn-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;}
+
+/* Toggle */
+.toggle{display:flex;align-items:center;gap:10px;}
+.toggle input{width:auto;}
+
+/* Messages */
+.msg{border-radius:9px;padding:11px 14px;font-size:14px;margin:14px 0 0;}
+.msg.error{background:var(--red-soft);color:#7f1d1d;border:1px solid #fecaca;}
+.msg.info{background:var(--accent-soft);color:#3730a3;border:1px solid #c7d2fe;}
+.hidden{display:none !important;}
+
+/* Normalization */
+.norm-grid{display:grid;grid-template-columns:1fr auto 1fr;gap:8px 12px;align-items:center;}
+.norm-grid .raw{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.norm-grid .arrow{color:var(--muted);}
+.norm-grid .head{font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);}
+
+/* KPI cards */
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:16px 18px;}
+.kpi .k-label{font-size:12.5px;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:6px;}
+.kpi .k-value{font-size:26px;font-weight:700;margin:6px 0 2px;letter-spacing:-.01em;}
+.kpi .k-note{font-size:12px;color:var(--muted);}
+.kpi.status-green{border-left:4px solid var(--green);}
+.kpi.status-amber{border-left:4px solid var(--amber);}
+.kpi.status-red{border-left:4px solid var(--red);}
+
+/* Tooltips */
+.tip{position:relative;display:inline-flex;align-items:center;justify-content:center;
+  width:16px;height:16px;border-radius:50%;border:1px solid var(--border);background:#fff;
+  color:var(--muted);font-size:11px;font-weight:700;cursor:help;line-height:1;}
+.tip-bubble{position:absolute;bottom:135%;left:50%;transform:translateX(-50%);
+  width:230px;background:var(--text);color:#fff;padding:9px 11px;border-radius:8px;
+  font-size:12px;font-weight:400;line-height:1.45;z-index:30;
+  opacity:0;visibility:hidden;transition:opacity .12s;pointer-events:none;text-align:left;}
+.tip-bubble::after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);
+  border:5px solid transparent;border-top-color:var(--text);}
+.tip:hover .tip-bubble,.tip:focus .tip-bubble,.tip:focus-within .tip-bubble{opacity:1;visibility:visible;}
+
+/* Status pills */
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;}
+.pill.green{background:var(--green-soft);color:#166534;}
+.pill.amber{background:var(--amber-soft);color:#92400e;}
+.pill.red{background:var(--red-soft);color:#991b1b;}
+
+/* Table */
+.table-scroll{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:14px;}
+th,td{text-align:right;padding:11px 12px;border-bottom:1px solid var(--border);white-space:nowrap;}
+th:first-child,td:first-child{text-align:left;}
+thead th{font-size:12px;color:var(--muted);font-weight:700;border-bottom:2px solid var(--border);
+  text-transform:uppercase;letter-spacing:.03em;background:#fff;}
+th button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;font:inherit;
+  font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);}
+th button .sort-ind{font-size:10px;opacity:.55;}
+th[aria-sort="ascending"] button,th[aria-sort="descending"] button{color:var(--accent);}
+tbody tr.at-risk{background:var(--red-soft);}
+tbody tr.at-risk td{border-bottom-color:#fecaca;}
+td.dim{color:var(--muted);}
+
+/* Chart */
+.chart-wrap{overflow-x:auto;}
+svg.chart{display:block;min-width:560px;}
+.chart text{font-family:inherit;}
+
+/* Leak panel */
+.leak-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:4px;}
+.leak-stat{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px 16px;}
+.leak-stat .ls-label{font-size:12px;color:var(--muted);font-weight:600;}
+.leak-stat .ls-value{font-size:22px;font-weight:700;margin-top:4px;}
+.leak-list{margin:14px 0 0;padding:0;list-style:none;}
+.leak-list li{padding:10px 0;border-top:1px solid var(--border);font-size:14px;
+  display:flex;justify-content:space-between;gap:12px;}
+.leak-list li .lname{font-weight:600;}
+
+/* Summary box */
+.summary-box{background:var(--bg);border:1px solid var(--border);border-radius:10px;
+  padding:16px 18px;font-size:15px;line-height:1.65;}
+.summary-box p{margin:0;}
+
+/* Footer */
+footer.site{color:var(--muted);font-size:13px;padding:26px 0 40px;text-align:center;}
+footer.site .foot-note{margin:0 0 8px;font-size:12px;}
+.credit{font-weight:600;}
+
+/* Responsive */
+@media(max-width:820px){
+  .kpis,.leak-grid{grid-template-columns:1fr;}
+  .grid.cols-2,.grid.cols-3,.grid.cols-4{grid-template-columns:1fr;}
+  .norm-grid{grid-template-columns:1fr;}
+  .norm-grid .arrow{display:none;}
+}
+
+/* Print */
+@media print{
+  body{background:#fff;}
+  .no-print{display:none !important;}
+  .card{box-shadow:none;border:1px solid #ccc;break-inside:avoid;}
+  .kpi{break-inside:avoid;}
+  header.site{padding-top:0;}
+  a{color:var(--text);text-decoration:none;}
+  .chart-wrap,.table-scroll{overflow:visible;}
+  svg.chart{min-width:0;width:100%;}
+}
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      </span>
+      <div>
+        <h1 id="brandName">CAC Lens</h1>
+      </div>
+    </div>
+    <p class="tagline">CAC &amp; Channel Efficiency Analyzer — find your true acquisition cost, payback, and where spend is leaking.</p>
+    <p class="privacy">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+      Runs entirely in your browser. Your data never leaves this page. Refresh to clear.
+    </p>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+
+  <!-- ============================ INPUT ============================ -->
+  <section id="inputSection" aria-label="Data input and settings">
+
+    <!-- Upload + mapping -->
+    <div class="card">
+      <h2><span class="section-step" aria-hidden="true">1</span>Upload &amp; map your columns</h2>
+      <p class="sub">Export two CSVs yourself, then tell the tool which column is which. Nothing is uploaded anywhere.</p>
+
+      <div class="grid cols-2">
+        <!-- CSV A -->
+        <div>
+          <label for="fileA">Marketing spend CSV</label>
+          <div class="file-row">
+            <input type="file" id="fileA" accept=".csv,text/csv" aria-describedby="fileAStatus">
+            <span class="file-status" id="fileAStatus">No file loaded</span>
+          </div>
+          <div id="mapA" class="hidden" style="margin-top:14px;">
+            <div class="field"><label for="mapA-channel">Channel <span aria-hidden="true">*</span></label><select id="mapA-channel" aria-required="true"></select></div>
+            <div class="field"><label for="mapA-spend">Spend <span aria-hidden="true">*</span></label><select id="mapA-spend" aria-required="true"></select></div>
+            <div class="field"><label for="mapA-campaign">Campaign <span style="font-weight:400;color:var(--muted)">(optional)</span></label><select id="mapA-campaign"></select></div>
+            <div class="field"><label for="mapA-period">Period / Month <span style="font-weight:400;color:var(--muted)">(optional)</span></label><select id="mapA-period"></select></div>
+          </div>
+        </div>
+        <!-- CSV B -->
+        <div>
+          <label for="fileB">Won deals CSV</label>
+          <div class="file-row">
+            <input type="file" id="fileB" accept=".csv,text/csv" aria-describedby="fileBStatus">
+            <span class="file-status" id="fileBStatus">No file loaded</span>
+          </div>
+          <div id="mapB" class="hidden" style="margin-top:14px;">
+            <div class="field"><label for="mapB-amount">Deal Amount / ACV <span aria-hidden="true">*</span></label><select id="mapB-amount" aria-required="true"></select></div>
+            <div class="field"><label for="mapB-source">Source / Channel <span aria-hidden="true">*</span></label><select id="mapB-source" aria-required="true"></select></div>
+            <div class="field"><label for="mapB-close">Close Date <span style="font-weight:400;color:var(--muted)">(optional)</span></label><select id="mapB-close"></select></div>
+            <div class="field"><label for="mapB-flag">New vs Expansion flag <span style="font-weight:400;color:var(--muted)">(optional)</span></label><select id="mapB-flag"></select><p class="hint">If mapped, only deals that aren't expansion/renewal/upsell are counted as new.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Normalization -->
+    <div class="card" id="normCard">
+      <h2><span class="section-step" aria-hidden="true">2</span>Align channel names</h2>
+      <p class="sub">Merge variants so spend and deals line up. Edit a "maps to" value to combine channels (e.g. type "LinkedIn" for both "li" and "LinkedIn Ads").</p>
+      <div id="normBody">
+        <p class="file-status">Map the Channel and Source columns above to build the channel list.</p>
+      </div>
+    </div>
+
+    <!-- Settings -->
+    <div class="card">
+      <h2><span class="section-step" aria-hidden="true">3</span>Settings</h2>
+      <p class="sub">Sensible defaults are pre-filled. Adjust to match your business.</p>
+      <div class="grid cols-3">
+        <div class="field">
+          <label for="setMargin">Gross Margin %</label>
+          <input type="number" id="setMargin" value="75" min="1" max="100" step="1">
+        </div>
+        <div class="field">
+          <label for="setLifetime">Avg Customer Lifetime (months)</label>
+          <input type="number" id="setLifetime" placeholder="blank = skip LTV:CAC" min="1" step="1">
+        </div>
+        <div class="field">
+          <label for="setPeriod">Period label</label>
+          <input type="text" id="setPeriod" placeholder="e.g. Q1 FY26">
+        </div>
+      </div>
+      <div class="field">
+        <div class="toggle">
+          <input type="checkbox" id="setLoaded">
+          <label for="setLoaded" style="margin:0;">Add fully-loaded costs (distribute across channels by spend share)</label>
+        </div>
+      </div>
+      <div id="loadedFields" class="grid cols-2 hidden">
+        <div class="field"><label for="setSM">S&amp;M Salaries for the period ($)</label><input type="number" id="setSM" value="0" min="0" step="100"></div>
+        <div class="field"><label for="setTooling">Tooling cost for the period ($)</label><input type="number" id="setTooling" value="0" min="0" step="100"></div>
+      </div>
+      <div class="field" style="max-width:340px;">
+        <label for="setSegment">Segment</label>
+        <select id="setSegment">
+          <option value="auto">Auto-detect from median deal size</option>
+          <option value="SMB">SMB (under $15K)</option>
+          <option value="MID">Mid-market ($15K–$100K)</option>
+          <option value="ENT">Enterprise (above $100K)</option>
+        </select>
+      </div>
+
+      <div id="inputMsg"></div>
+      <div class="btn-row no-print">
+        <button class="btn primary" id="analyzeBtn" type="button">Analyze</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ RESULTS ============================ -->
+  <section id="resultsSection" class="hidden" aria-label="Results">
+
+    <div class="btn-row no-print" style="margin:18px 0 0;">
+      <button class="btn" id="editBtn" type="button">&larr; Edit inputs</button>
+      <button class="btn" id="printBtn" type="button">Print report</button>
+    </div>
+
+    <div class="card">
+      <h2 id="resultsHeading">Results</h2>
+      <p class="sub" id="resultsSubhead"></p>
+      <div class="kpis" id="kpis"></div>
+    </div>
+
+    <div class="card">
+      <h2>Channel efficiency</h2>
+      <p class="sub">Sorted worst-payback first. Red rows are flagged as spend at risk. Click a header to re-sort.</p>
+      <div class="table-scroll">
+        <table id="channelTable" aria-label="Channel efficiency metrics">
+          <thead><tr id="tableHead"></tr></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>CAC payback by channel</h2>
+      <p class="sub">Bars show months to recover acquisition cost. The dashed line is the segment benchmark midpoint.</p>
+      <div class="chart-wrap" id="chartWrap"></div>
+    </div>
+
+    <div class="card">
+      <h2>Where you're leaking</h2>
+      <p class="sub">Channels burning spend with weak or no return, and what reallocating could do.</p>
+      <div id="leakBody"></div>
+    </div>
+
+    <div class="card">
+      <h2>Copy this summary</h2>
+      <p class="sub">Plain-English recap built from your actual numbers — paste it into a board review.</p>
+      <div class="summary-box"><p id="summaryText"></p></div>
+      <div class="btn-row no-print">
+        <button class="btn" id="copyBtn" type="button">Copy summary</button>
+        <span id="copyStatus" class="file-status" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <p class="foot-note">
+      Benchmarks: Benchmarkit 2025 SaaS Performance Metrics; ScaleXP 2025; Optifai 2025–2026.
+      CAC payback typical ranges — SMB 8–12 mo, Mid-market 14–18 mo, Enterprise 18–24 mo; best-in-class under 12 mo.
+      These are directional industry ranges, not guarantees.
+    </p>
+    <p class="credit" id="creditLine">Built by [YOUR BRAND]</p>
+  </div>
+</footer>
+
+<script>
+"use strict";
+/* =========================================================================
+   CONFIG — change the on-screen brand name and footer credit in ONE place.
+   (Accent colour lives in the CSS :root as --accent.)
+   ========================================================================= */
+const CONFIG = {
+  BRAND:  "CAC Lens",
+  CREDIT: "Built by [YOUR BRAND]"
+};
+
+/* ---- Benchmarks (baked in, offline) ---- */
+const BENCH = {
+  SMB: {key:"SMB", label:"SMB",         low:8,  high:12},
+  MID: {key:"MID", label:"Mid-market",  low:14, high:18},
+  ENT: {key:"ENT", label:"Enterprise",  low:18, high:24}
+};
+
+/* ---- Application state (no storage — refresh clears all) ---- */
+const state = {
+  spend: {headers:[], rows:[], map:{channel:"", spend:"", campaign:"", period:""}},
+  deals: {headers:[], rows:[], map:{amount:"", source:"", close:"", flag:""}},
+  norm:  {},                 // raw channel name -> normalized name
+  sort:  {key:"payback", dir:"desc"},
+  results: null
+};
+
+/* =========================================================================
+   CSV PARSER (vanilla, RFC-4180-ish). Handles quoted fields, commas and
+   newlines inside quotes, escaped "" quotes, BOM, \r\n / \r / \n, blanks.
+   ========================================================================= */
+function parseCSV(text){
+  if(text.charCodeAt(0) === 0xFEFF) text = text.slice(1);   // strip BOM
+  const rows = [];
+  let row = [], field = "", inQ = false, i = 0;
+  const n = text.length;
+  while(i < n){
+    const c = text[i];
+    if(inQ){
+      if(c === '"'){
+        if(text[i+1] === '"'){ field += '"'; i += 2; continue; }
+        inQ = false; i++; continue;
+      }
+      field += c; i++; continue;
+    }
+    if(c === '"'){ inQ = true; i++; continue; }
+    if(c === ','){ row.push(field); field = ""; i++; continue; }
+    if(c === '\r'){ if(text[i+1] === '\n') i++; row.push(field); rows.push(row); row=[]; field=""; i++; continue; }
+    if(c === '\n'){ row.push(field); rows.push(row); row=[]; field=""; i++; continue; }
+    field += c; i++;
+  }
+  row.push(field); rows.push(row);
+  // drop fully-empty rows (trailing blanks etc.)
+  const nonEmpty = rows.filter(r => r.some(v => String(v).trim() !== ""));
+  if(nonEmpty.length === 0) return {headers:[], rows:[]};
+  const headers = nonEmpty[0].map(h => h.trim());
+  const data = nonEmpty.slice(1).map(r => {
+    const o = {};
+    headers.forEach((h, idx) => { o[h] = r[idx] !== undefined ? r[idx] : ""; });
+    return o;
+  });
+  return {headers, rows:data};
+}
+
+/* ---- Clean a value into a number (strips $, commas, spaces; (x)=negative) ---- */
+function toNum(v){
+  if(v === null || v === undefined) return NaN;
+  let s = String(v).trim();
+  if(s === "") return NaN;
+  let neg = false;
+  if(/^\(.*\)$/.test(s)){ neg = true; s = s.slice(1, -1); }
+  if(/^-/.test(s)) neg = true;
+  s = s.replace(/[^0-9.]/g, "");
+  if(s === "" || s === ".") return NaN;
+  const num = parseFloat(s);
+  if(isNaN(num)) return NaN;
+  return neg ? -num : num;
+}
+
+/* ---- Guess a column from header names ---- */
+function guessHeader(headers, patterns){
+  const norm = h => h.toLowerCase().replace(/[^a-z0-9]/g, "");
+  for(const p of patterns){
+    const found = headers.find(h => norm(h).includes(p));
+    if(found) return found;
+  }
+  return "";
+}
+
+/* =========================================================================
+   FORMATTING HELPERS
+   ========================================================================= */
+function money(n){
+  if(n === null || n === undefined || !isFinite(n)) return "—";
+  const neg = n < 0;
+  const s = Math.round(Math.abs(n)).toLocaleString("en-US");
+  return (neg ? "-$" : "$") + s;
+}
+function money2(n){
+  if(n === null || n === undefined || !isFinite(n)) return "—";
+  return "$" + n.toFixed(2);
+}
+function months(n){
+  if(n === null || n === undefined || !isFinite(n)) return "—";
+  return n.toFixed(1);
+}
+function ratio(n){
+  if(n === null || n === undefined || !isFinite(n)) return "—";
+  return n.toFixed(1) + "×";
+}
+function intc(n){ return Math.round(n).toLocaleString("en-US"); }
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function median(arr){
+  if(!arr.length) return 0;
+  const s = [...arr].sort((a,b) => a-b);
+  const m = Math.floor(s.length/2);
+  return s.length % 2 ? s[m] : (s[m-1] + s[m]) / 2;
+}
+function segFromACV(acv){
+  if(acv < 15000) return "SMB";
+  if(acv <= 100000) return "MID";
+  return "ENT";
+}
+function statusOf(payback, bench){
+  if(payback === null || !isFinite(payback)) return "red";   // no customers = worst
+  if(payback < bench.low) return "green";
+  if(payback <= bench.high) return "amber";
+  return "red";
+}
+function statusLabel(s){ return s === "green" ? "On track" : s === "amber" ? "Watch" : "At risk"; }
+
+/* ---- normalized channel name for a raw value ---- */
+function normName(raw){
+  const r = String(raw).trim();
+  const mapped = state.norm[r];
+  if(mapped && mapped.trim() !== "") return mapped.trim();
+  return r || "(blank)";
+}
+
+/* =========================================================================
+   FILE LOADING + COLUMN MAPPING UI
+   ========================================================================= */
+function fillSelect(sel, headers, chosen){
+  sel.innerHTML = "";
+  const opt0 = document.createElement("option");
+  opt0.value = ""; opt0.textContent = "— select —";
+  sel.appendChild(opt0);
+  headers.forEach(h => {
+    const o = document.createElement("option");
+    o.value = h; o.textContent = h;
+    if(h === chosen) o.selected = true;
+    sel.appendChild(o);
+  });
+}
+
+function handleFile(which, file){
+  const reader = new FileReader();
+  reader.onload = e => {
+    try{
+      const parsed = parseCSV(String(e.target.result));
+      if(parsed.headers.length === 0 || parsed.rows.length === 0){
+        setFileStatus(which, "Couldn't find any data rows in that file.", false);
+        return;
+      }
+      if(which === "A"){
+        state.spend.headers = parsed.headers;
+        state.spend.rows = parsed.rows;
+        state.spend.map.channel  = guessHeader(parsed.headers, ["channel","medium","source","platform"]);
+        state.spend.map.spend    = guessHeader(parsed.headers, ["spend","cost","investment","budget","amount"]);
+        state.spend.map.campaign = guessHeader(parsed.headers, ["campaign","adset","adgroup"]);
+        state.spend.map.period   = guessHeader(parsed.headers, ["period","month","date","week","quarter"]);
+        fillSelect(document.getElementById("mapA-channel"),  parsed.headers, state.spend.map.channel);
+        fillSelect(document.getElementById("mapA-spend"),    parsed.headers, state.spend.map.spend);
+        fillSelect(document.getElementById("mapA-campaign"), parsed.headers, state.spend.map.campaign);
+        fillSelect(document.getElementById("mapA-period"),   parsed.headers, state.spend.map.period);
+        document.getElementById("mapA").classList.remove("hidden");
+      } else {
+        state.deals.headers = parsed.headers;
+        state.deals.rows = parsed.rows;
+        state.deals.map.amount = guessHeader(parsed.headers, ["acv","arr","dealamount","amount","value","dealsize","revenue","price","mrr"]);
+        state.deals.map.source = guessHeader(parsed.headers, ["source","channel","origin","leadsource","attribution","medium"]);
+        state.deals.map.close  = guessHeader(parsed.headers, ["closedate","closed","wondate","date"]);
+        state.deals.map.flag   = guessHeader(parsed.headers, ["newexpansion","newvsexpansion","dealtype","type","expansion","businesstype"]);
+        fillSelect(document.getElementById("mapB-amount"), parsed.headers, state.deals.map.amount);
+        fillSelect(document.getElementById("mapB-source"), parsed.headers, state.deals.map.source);
+        fillSelect(document.getElementById("mapB-close"),  parsed.headers, state.deals.map.close);
+        fillSelect(document.getElementById("mapB-flag"),   parsed.headers, state.deals.map.flag);
+        document.getElementById("mapB").classList.remove("hidden");
+      }
+      setFileStatus(which, parsed.rows.length + " rows · " + parsed.headers.length + " columns", true);
+      maybeBuildNormalization();
+    }catch(err){
+      setFileStatus(which, "Could not read that file. Is it a valid CSV?", false);
+    }
+  };
+  reader.onerror = () => setFileStatus(which, "Could not read that file.", false);
+  reader.readAsText(file);
+}
+function setFileStatus(which, text, ok){
+  const el = document.getElementById(which === "A" ? "fileAStatus" : "fileBStatus");
+  el.textContent = text;
+  el.className = "file-status" + (ok ? " ok" : "");
+}
+
+/* ---- gather unique raw channel values from both files ---- */
+function uniqueRawChannels(){
+  const set = new Set();
+  if(state.spend.map.channel){
+    state.spend.rows.forEach(r => { const v = String(r[state.spend.map.channel] || "").trim(); if(v) set.add(v); });
+  }
+  if(state.deals.map.source){
+    state.deals.rows.forEach(r => { const v = String(r[state.deals.map.source] || "").trim(); if(v) set.add(v); });
+  }
+  return [...set];
+}
+
+function maybeBuildNormalization(){
+  const body = document.getElementById("normBody");
+  if(!state.spend.map.channel || !state.deals.map.source){
+    body.innerHTML = '<p class="file-status">Map the Channel and Source columns above to build the channel list.</p>';
+    return;
+  }
+  const raws = uniqueRawChannels();
+  if(raws.length === 0){
+    body.innerHTML = '<p class="file-status">No channel values found in the mapped columns.</p>';
+    return;
+  }
+  let html = '<div class="norm-grid"><div class="head">Found in your files</div><div class="head" aria-hidden="true"></div><div class="head">Maps to</div>';
+  raws.forEach((raw, idx) => {
+    if(!(raw in state.norm)) state.norm[raw] = raw;   // default: itself
+    const id = "norm-" + idx;
+    html += '<div class="raw" title="' + esc(raw) + '">' + esc(raw) + '</div>' +
+            '<div class="arrow" aria-hidden="true">→</div>' +
+            '<div><label class="hidden" for="' + id + '">Normalized name for ' + esc(raw) + '</label>' +
+            '<input type="text" id="' + id + '" data-raw="' + esc(raw) + '" value="' + esc(state.norm[raw]) + '"></div>';
+  });
+  html += '</div>';
+  body.innerHTML = html;
+  body.querySelectorAll('input[data-raw]').forEach(inp => {
+    inp.addEventListener("input", e => { state.norm[e.target.getAttribute("data-raw")] = e.target.value; });
+  });
+}
+
+/* =========================================================================
+   CALCULATION ENGINE
+   ========================================================================= */
+function isNewDeal(row){
+  const f = state.deals.map.flag;
+  if(!f) return true;
+  const v = String(row[f] || "").toLowerCase();
+  if(v === "") return true;
+  if(v.includes("expansion") || v.includes("upsell") || v.includes("renew") || v.includes("cross") || v.includes("upgrade"))
+    return false;
+  return true;
+}
+
+function compute(){
+  const margin = (state.settings.margin || 0) / 100;
+  const lifetime = state.settings.lifetime;        // months or null
+  const loaded = state.settings.loaded;
+  const extra = loaded ? ((state.settings.sm || 0) + (state.settings.tooling || 0)) : 0;
+
+  // aggregate per channel
+  const ch = {};
+  const ensure = name => (ch[name] || (ch[name] = {name, spend:0, customers:0, revenue:0}));
+  state.spend.rows.forEach(r => {
+    const name = normName(r[state.spend.map.channel] || "");
+    const amt = toNum(r[state.spend.map.spend]);
+    ensure(name).spend += isNaN(amt) ? 0 : amt;
+  });
+  const acvs = [];
+  state.deals.rows.forEach(r => {
+    if(!isNewDeal(r)) return;
+    const name = normName(r[state.deals.map.source] || "");
+    const amt = toNum(r[state.deals.map.amount]);
+    const c = ensure(name);
+    c.customers += 1;
+    if(!isNaN(amt)){ c.revenue += amt; acvs.push(amt); }
+  });
+
+  const channels = Object.values(ch);
+  const totalAdSpend = channels.reduce((s,c) => s + c.spend, 0);
+  const totalSpend = totalAdSpend + extra;
+  const totalCustomers = channels.reduce((s,c) => s + c.customers, 0);
+  const totalRevenue = channels.reduce((s,c) => s + c.revenue, 0);
+
+  // segment
+  const medACV = median(acvs);
+  const seg = state.settings.segment === "auto" ? segFromACV(medACV) : state.settings.segment;
+  const bench = BENCH[seg];
+  const benchMid = (bench.low + bench.high) / 2;
+
+  // per-channel derived metrics
+  channels.forEach(c => {
+    c.alloc = c.spend + (loaded ? (totalAdSpend > 0 ? extra * (c.spend / totalAdSpend)
+                                                    : (channels.length ? extra / channels.length : 0)) : 0);
+    c.cac = c.customers > 0 ? c.alloc / c.customers : null;
+    c.avgACV = c.customers > 0 ? c.revenue / c.customers : 0;
+    c.payback = (c.cac !== null && c.avgACV > 0) ? c.cac / (c.avgACV * margin / 12) : null;
+    c.ltvcac = (lifetime && c.cac && c.avgACV > 0) ? (c.avgACV * margin * (lifetime/12)) / c.cac : null;
+    c.status = statusOf(c.payback, bench);
+    c.noCustomers = c.customers === 0;
+    c.noSpend = c.alloc <= 0;
+    // at-risk: pure loss (spend, zero customers) OR payback worse than benchmark high
+    c.atRisk = (c.noCustomers && c.alloc > 0) || (c.payback !== null && isFinite(c.payback) && c.payback > bench.high);
+  });
+
+  // blended
+  const blendedCAC = totalCustomers > 0 ? totalSpend / totalCustomers : null;
+  const blendedAvgACV = totalCustomers > 0 ? totalRevenue / totalCustomers : 0;
+  const blendedPayback = (blendedCAC !== null && blendedAvgACV > 0) ? blendedCAC / (blendedAvgACV * margin / 12) : null;
+  const costPerDollar = totalRevenue > 0 ? totalSpend / totalRevenue : null;
+  const blendedLTVCAC = (lifetime && blendedCAC && blendedAvgACV > 0) ? (blendedAvgACV * margin * (lifetime/12)) / blendedCAC : null;
+  const blendedStatus = statusOf(blendedPayback, bench);
+
+  // waste / reallocation projection
+  let atRiskSpend = 0, atRiskCustomers = 0, atRiskRevenue = 0;
+  channels.forEach(c => { if(c.atRisk){ atRiskSpend += c.alloc; atRiskCustomers += c.customers; atRiskRevenue += c.revenue; } });
+  const remSpend = totalSpend - atRiskSpend;
+  const remCustomers = totalCustomers - atRiskCustomers;
+  const remRevenue = totalRevenue - atRiskRevenue;
+  const projCAC = remCustomers > 0 ? remSpend / remCustomers : null;
+  const projAvgACV = remCustomers > 0 ? remRevenue / remCustomers : 0;
+  const projPayback = (projCAC !== null && projAvgACV > 0) ? projCAC / (projAvgACV * margin / 12) : null;
+
+  // best / worst for narrative
+  const withCust = channels.filter(c => c.payback !== null && isFinite(c.payback));
+  let best = null;
+  withCust.forEach(c => { if(!best || c.payback < best.payback) best = c; });
+  const riskList = channels.filter(c => c.atRisk).sort((a,b) => b.alloc - a.alloc);
+  let worst = riskList.length ? riskList[0] : null;
+  if(!worst){
+    withCust.forEach(c => { if(!worst || c.payback > worst.payback) worst = c; });
+  }
+
+  return {
+    channels, totalAdSpend, totalSpend, totalCustomers, totalRevenue, extra, loaded,
+    medACV, seg, bench, benchMid,
+    blendedCAC, blendedAvgACV, blendedPayback, blendedStatus, costPerDollar, blendedLTVCAC, lifetime,
+    atRiskSpend, atRiskCustomers, atRiskRevenue, projPayback,
+    best, worst, riskList,
+    period: state.settings.period
+  };
+}
+
+/* =========================================================================
+   RENDERING
+   ========================================================================= */
+function tip(text){
+  return '<span class="tip" tabindex="0" role="img" aria-label="Formula: ' + esc(text) + '">i<span class="tip-bubble">' + esc(text) + '</span></span>';
+}
+
+function renderKPIs(R){
+  const segTxt = R.bench.label + " benchmark " + R.bench.low + "–" + R.bench.high + " mo";
+  const ltvCard = R.lifetime
+    ? '<div class="k-value num">' + ratio(R.blendedLTVCAC) + '</div><div class="k-note">' + (R.blendedLTVCAC && R.blendedLTVCAC >= 3 ? "Healthy (≥3× is the common target)" : "Below the common 3× target") + '</div>'
+    : '<div class="k-value" style="font-size:16px;color:var(--muted);font-weight:600;">Add lifetime to see this</div><div class="k-note">Set Avg Customer Lifetime in settings.</div>';
+
+  const cards = [
+    {label:"Blended CAC", tipTxt:"Total spend ÷ total new customers.",
+     value:'<div class="k-value num">' + money(R.blendedCAC) + '</div><div class="k-note">across ' + R.channels.length + ' channels</div>'},
+    {label:"CAC Payback (months)", tipTxt:"CAC ÷ (avg ACV × gross margin ÷ 12). Months to recover acquisition cost from gross profit.",
+     status:R.blendedStatus,
+     value:'<div class="k-value num">' + months(R.blendedPayback) + '</div><div class="k-note">' + segTxt + '</div>'},
+    {label:"LTV : CAC", tipTxt:"(Avg ACV × gross margin × lifetime⁄12) ÷ CAC.", value:ltvCard},
+    {label:"Total Spend", tipTxt:"Sum of channel spend" + (R.loaded ? " plus fully-loaded S&M and tooling." : "."),
+     value:'<div class="k-value num">' + money(R.totalSpend) + '</div><div class="k-note">' + (R.loaded ? "includes " + money(R.extra) + " loaded costs" : "ad spend only") + '</div>'},
+    {label:"New Customers", tipTxt:"Count of won (new) deals attributed to a channel.",
+     value:'<div class="k-value num">' + intc(R.totalCustomers) + '</div><div class="k-note">' + money(R.totalRevenue) + ' new revenue</div>'},
+    {label:"Cost per $1 New Revenue", tipTxt:"Total spend ÷ total new revenue.",
+     value:'<div class="k-value num">' + money2(R.costPerDollar) + '</div><div class="k-note">lower is better</div>'}
+  ];
+
+  document.getElementById("kpis").innerHTML = cards.map(c => {
+    const cls = c.status ? " status-" + c.status : "";
+    return '<div class="kpi' + cls + '"><div class="k-label">' + esc(c.label) + ' ' + tip(c.tipTxt) + '</div>' + c.value + '</div>';
+  }).join("");
+}
+
+const COLS = [
+  {key:"name",     label:"Channel",      type:"text"},
+  {key:"alloc",    label:"Spend",        type:"money"},
+  {key:"customers",label:"Customers",    type:"int"},
+  {key:"revenue",  label:"New Revenue",  type:"money"},
+  {key:"cac",      label:"CAC",          type:"money"},
+  {key:"payback",  label:"Payback (mo)", type:"months"},
+  {key:"ltvcac",   label:"LTV:CAC",      type:"ratio"},
+  {key:"status",   label:"Status",       type:"status"}
+];
+
+function sortKeyVal(c, key){
+  if(key === "payback"){ return (c.payback === null || !isFinite(c.payback)) ? Infinity : c.payback; }
+  if(key === "cac"){ return c.cac === null ? Infinity : c.cac; }
+  if(key === "ltvcac"){ return c.ltvcac === null ? -Infinity : c.ltvcac; }
+  if(key === "status"){ return {green:0, amber:1, red:2}[c.status]; }
+  return c[key];
+}
+
+function renderTable(R){
+  const head = document.getElementById("tableHead");
+  head.innerHTML = COLS.map(col => {
+    const isSorted = state.sort.key === col.key;
+    const ariaSort = isSorted ? (state.sort.dir === "asc" ? "ascending" : "descending") : "none";
+    const ind = isSorted ? (state.sort.dir === "asc" ? "▲" : "▼") : "↕";
+    return '<th aria-sort="' + ariaSort + '"><button type="button" data-key="' + col.key + '">' +
+           esc(col.label) + ' <span class="sort-ind" aria-hidden="true">' + ind + '</span></button></th>';
+  }).join("");
+  head.querySelectorAll("button[data-key]").forEach(b => {
+    b.addEventListener("click", () => {
+      const k = b.getAttribute("data-key");
+      if(state.sort.key === k){ state.sort.dir = state.sort.dir === "asc" ? "desc" : "asc"; }
+      else { state.sort.key = k; state.sort.dir = (k === "name") ? "asc" : "desc"; }
+      renderTable(R);
+    });
+  });
+
+  const dir = state.sort.dir === "asc" ? 1 : -1;
+  const rows = [...R.channels].sort((a,b) => {
+    const va = sortKeyVal(a, state.sort.key), vb = sortKeyVal(b, state.sort.key);
+    if(typeof va === "string") return va.localeCompare(vb) * dir;
+    return (va - vb) * dir;
+  });
+
+  document.getElementById("tableBody").innerHTML = rows.map(c => {
+    const cells = COLS.map(col => {
+      switch(col.type){
+        case "text":   return '<td>' + esc(c.name) + (c.noSpend ? ' <span class="pill amber" style="font-size:10px;">no spend</span>' : '') + '</td>';
+        case "money":  return '<td class="num">' + money(c[col.key]) + '</td>';
+        case "int":    return '<td class="num">' + intc(c.customers) + '</td>';
+        case "months": return '<td class="num">' + (c.noCustomers ? '<span class="dim">no customers</span>' : months(c.payback)) + '</td>';
+        case "ratio":  return '<td class="num">' + ratio(c.ltvcac) + '</td>';
+        case "status": return '<td><span class="pill ' + c.status + '">' + statusLabel(c.status) + '</span></td>';
+      }
+    }).join("");
+    return '<tr class="' + (c.atRisk ? "at-risk" : "") + '">' + cells + '</tr>';
+  }).join("");
+}
+
+/* ---- hand-coded inline SVG bar chart ---- */
+function renderChart(R){
+  const list = [...R.channels].sort((a,b) => {
+    const pa = (a.payback === null || !isFinite(a.payback)) ? Infinity : a.payback;
+    const pb = (b.payback === null || !isFinite(b.payback)) ? Infinity : b.payback;
+    return pb - pa;
+  });
+  const m = {top:28, right:18, bottom:74, left:46};
+  const band = 78;
+  const W = Math.max(560, m.left + m.right + list.length * band);
+  const H = 320;
+  const plotH = H - m.top - m.bottom;
+  const plotW = W - m.left - m.right;
+
+  const finite = list.filter(c => c.payback !== null && isFinite(c.payback)).map(c => c.payback);
+  let maxVal = Math.max(R.bench.high, ...(finite.length ? finite : [R.bench.high]));
+  maxVal = maxVal * 1.18;
+  if(maxVal <= 0) maxVal = R.bench.high * 1.5 || 24;
+
+  const y = v => m.top + plotH * (1 - v / maxVal);
+  const barW = Math.min(46, band * 0.6);
+
+  const colorMap = {green:"#16A34A", amber:"#D97706", red:"#DC2626"};
+  let svg = '';
+
+  // y gridlines / axis ticks
+  const ticks = 4;
+  for(let t = 0; t <= ticks; t++){
+    const val = maxVal * t / ticks;
+    const yy = y(val);
+    svg += '<line x1="' + m.left + '" y1="' + yy.toFixed(1) + '" x2="' + (W - m.right) + '" y2="' + yy.toFixed(1) + '" stroke="#E2E8F0" stroke-width="1"/>';
+    svg += '<text x="' + (m.left - 8) + '" y="' + (yy + 4).toFixed(1) + '" text-anchor="end" font-size="11" fill="#475569">' + Math.round(val) + '</text>';
+  }
+
+  // bars
+  list.forEach((c, i) => {
+    const cx = m.left + band * i + band / 2;
+    const x = cx - barW / 2;
+    if(c.noCustomers){
+      // pure loss: full-height hatched red bar
+      const yy = y(maxVal * 0.985);
+      svg += '<rect x="' + x.toFixed(1) + '" y="' + yy.toFixed(1) + '" width="' + barW + '" height="' + (m.top + plotH - yy).toFixed(1) + '" rx="4" fill="url(#hatch)" stroke="#DC2626" stroke-width="1"><title>' + esc(c.name) + ': no customers — full spend at risk (' + money(c.alloc) + ')</title></rect>';
+      svg += '<text x="' + cx.toFixed(1) + '" y="' + (yy - 7).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#DC2626">n/a</text>';
+    } else {
+      const yy = y(c.payback);
+      const h = (m.top + plotH - yy);
+      svg += '<rect x="' + x.toFixed(1) + '" y="' + yy.toFixed(1) + '" width="' + barW + '" height="' + Math.max(0,h).toFixed(1) + '" rx="4" fill="' + colorMap[c.status] + '"><title>' + esc(c.name) + ': ' + months(c.payback) + ' months payback</title></rect>';
+      svg += '<text x="' + cx.toFixed(1) + '" y="' + (yy - 7).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#0F172A">' + months(c.payback) + '</text>';
+    }
+    // x label (truncate)
+    let nm = c.name; if(nm.length > 12) nm = nm.slice(0,11) + "…";
+    svg += '<text x="' + cx.toFixed(1) + '" y="' + (H - m.bottom + 18) + '" text-anchor="end" font-size="11" fill="#475569" transform="rotate(-35 ' + cx.toFixed(1) + ' ' + (H - m.bottom + 18) + ')">' + esc(nm) + '</text>';
+  });
+
+  // benchmark midpoint dashed line
+  const by = y(R.benchMid);
+  svg += '<line x1="' + m.left + '" y1="' + by.toFixed(1) + '" x2="' + (W - m.right) + '" y2="' + by.toFixed(1) + '" stroke="#0F172A" stroke-width="1.5" stroke-dasharray="6 4"/>';
+  svg += '<text x="' + (W - m.right) + '" y="' + (by - 6).toFixed(1) + '" text-anchor="end" font-size="11" font-weight="700" fill="#0F172A">' + R.bench.label + ' benchmark ≈ ' + R.benchMid + ' mo</text>';
+
+  // axis title
+  svg += '<text x="14" y="' + (m.top + plotH/2) + '" text-anchor="middle" font-size="11" fill="#475569" transform="rotate(-90 14 ' + (m.top + plotH/2) + ')">Payback (months)</text>';
+
+  const aria = "Bar chart of CAC payback in months by channel, with a dashed benchmark line at " + R.benchMid + " months for the " + R.bench.label + " segment. " +
+    list.map(c => c.name + " " + (c.noCustomers ? "no customers" : months(c.payback) + " months")).join("; ") + ".";
+
+  document.getElementById("chartWrap").innerHTML =
+    '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(aria) + '">' +
+    '<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
+    '<rect width="6" height="6" fill="#FEE2E2"/><line x1="0" y1="0" x2="0" y2="6" stroke="#DC2626" stroke-width="1.5"/></pattern></defs>' +
+    svg + '</svg>';
+}
+
+function renderLeak(R){
+  const body = document.getElementById("leakBody");
+  if(R.riskList.length === 0){
+    body.innerHTML = '<p style="margin:0;font-size:15px;">No channels are flagged as at risk — every channel is producing customers within or better than the ' + esc(R.bench.label) + ' benchmark. Nice.</p>';
+    return;
+  }
+  const before = R.blendedPayback, after = R.projPayback;
+  const improve = (before !== null && after !== null && isFinite(before) && isFinite(after))
+    ? (before - after) : null;
+
+  let html = '<div class="leak-grid">' +
+    '<div class="leak-stat"><div class="ls-label">Spend at risk</div><div class="ls-value num" style="color:var(--red)">' + money(R.atRiskSpend) + '</div><div class="k-note">' + Math.round(R.totalSpend>0 ? R.atRiskSpend/R.totalSpend*100 : 0) + '% of total spend</div></div>' +
+    '<div class="leak-stat"><div class="ls-label">Blended payback now</div><div class="ls-value num">' + months(before) + ' mo</div><div class="k-note">' + esc(R.bench.label) + ' target ' + R.bench.low + '–' + R.bench.high + ' mo</div></div>' +
+    '<div class="leak-stat"><div class="ls-label">If reallocated</div><div class="ls-value num" style="color:var(--green)">' + months(after) + ' mo</div><div class="k-note">' + (improve !== null && improve > 0 ? '≈ ' + improve.toFixed(1) + ' mo faster' : 'projected') + '</div></div>' +
+    '</div>';
+
+  html += '<ul class="leak-list">';
+  R.riskList.slice(0, 6).forEach(c => {
+    const reason = c.noCustomers ? 'spent ' + money(c.alloc) + ' for 0 customers — pure loss'
+                                 : money(c.alloc) + ' spend · ' + intc(c.customers) + ' customers · payback ' + months(c.payback) + ' mo (over ' + R.bench.high + ' mo)';
+    html += '<li><span class="lname">' + esc(c.name) + '</span><span class="dim" style="color:var(--muted)">' + reason + '</span></li>';
+  });
+  html += '</ul>';
+  body.innerHTML = html;
+}
+
+function renderSummary(R){
+  const period = R.period && R.period.trim() ? R.period.trim() : "this period";
+  const cac = money(R.blendedCAC);
+  const pay = months(R.blendedPayback);
+  const bestTxt = R.best
+    ? esc(R.best.name) + " is your most efficient at " + months(R.best.payback) + " months"
+    : "no channel produced new customers yet";
+  let worstTxt = "";
+  if(R.worst){
+    if(R.worst.noCustomers){
+      worstTxt = esc(R.worst.name) + " consumed " + money(R.worst.alloc) + " and returned 0 customers";
+    } else {
+      worstTxt = esc(R.worst.name) + " consumed " + money(R.worst.alloc) + " and returned " + intc(R.worst.customers) + " customers, a payback of " + months(R.worst.payback) + " months";
+    }
+  }
+  const reallocTxt = (R.riskList.length && R.projPayback !== null)
+    ? " Reallocating the " + money(R.atRiskSpend) + " at risk toward your top performers could move blended payback toward roughly " + months(R.projPayback) + " months."
+    : "";
+
+  const text =
+    "In " + period + ", you invested " + money(R.totalSpend) + " across " + R.channels.length +
+    " channel" + (R.channels.length === 1 ? "" : "s") + " to acquire " + intc(R.totalCustomers) +
+    " new customers, a blended CAC of " + cac + " and a payback of " + pay + " months, versus a " +
+    R.bench.label + " benchmark of " + R.bench.low + " to " + R.bench.high + " months. " +
+    bestTxt + ". " + (worstTxt ? worstTxt + "." : "") + reallocTxt +
+    (R.lifetime ? " Blended LTV:CAC is " + ratio(R.blendedLTVCAC) + " against a common 3× target." : "");
+
+  document.getElementById("summaryText").textContent = text;
+}
+
+/* =========================================================================
+   FLOW
+   ========================================================================= */
+function readSettings(){
+  state.settings = {
+    margin:   Math.min(100, Math.max(1, toNum(document.getElementById("setMargin").value) || 75)),
+    lifetime: document.getElementById("setLifetime").value.trim() === "" ? null : Math.max(1, toNum(document.getElementById("setLifetime").value) || 0) || null,
+    period:   document.getElementById("setPeriod").value,
+    loaded:   document.getElementById("setLoaded").checked,
+    sm:       toNum(document.getElementById("setSM").value) || 0,
+    tooling:  toNum(document.getElementById("setTooling").value) || 0,
+    segment:  document.getElementById("setSegment").value
+  };
+}
+
+function readMaps(){
+  state.spend.map.channel  = document.getElementById("mapA-channel").value;
+  state.spend.map.spend    = document.getElementById("mapA-spend").value;
+  state.spend.map.campaign = document.getElementById("mapA-campaign").value;
+  state.spend.map.period   = document.getElementById("mapA-period").value;
+  state.deals.map.amount   = document.getElementById("mapB-amount").value;
+  state.deals.map.source   = document.getElementById("mapB-source").value;
+  state.deals.map.close    = document.getElementById("mapB-close").value;
+  state.deals.map.flag     = document.getElementById("mapB-flag").value;
+}
+
+function showError(msg){
+  document.getElementById("inputMsg").innerHTML = '<div class="msg error" role="alert">' + esc(msg) + '</div>';
+}
+function clearError(){ document.getElementById("inputMsg").innerHTML = ""; }
+
+function analyze(){
+  clearError();
+  readMaps();
+  readSettings();
+
+  if(state.spend.rows.length === 0) return showError("Please upload your marketing spend CSV first.");
+  if(state.deals.rows.length === 0) return showError("Please upload your won deals CSV first.");
+  const missing = [];
+  if(!state.spend.map.channel) missing.push("Channel (spend file)");
+  if(!state.spend.map.spend)   missing.push("Spend (spend file)");
+  if(!state.deals.map.amount)  missing.push("Deal Amount / ACV (deals file)");
+  if(!state.deals.map.source)  missing.push("Source / Channel (deals file)");
+  if(missing.length) return showError("Please map these required columns: " + missing.join(", ") + ".");
+
+  maybeBuildNormalization();
+  const R = compute();
+  state.results = R;
+
+  if(R.channels.length === 0) return showError("No channels found after processing. Check your column mapping.");
+
+  // headings
+  const segName = R.bench.label;
+  const periodTxt = R.period && R.period.trim() ? R.period.trim() : "your data";
+  document.getElementById("resultsSubhead").textContent =
+    periodTxt + " · detected segment: " + segName + " (median deal " + money(R.medACV) + ")" +
+    (state.settings.segment !== "auto" ? " · manually set" : "");
+
+  // default sort = worst payback first
+  state.sort = {key:"payback", dir:"desc"};
+
+  renderKPIs(R);
+  renderTable(R);
+  renderChart(R);
+  renderLeak(R);
+  renderSummary(R);
+
+  document.getElementById("inputSection").classList.add("hidden");
+  document.getElementById("resultsSection").classList.remove("hidden");
+  document.getElementById("resultsHeading").scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+function copySummary(){
+  const text = document.getElementById("summaryText").textContent;
+  const status = document.getElementById("copyStatus");
+  const done = () => { status.textContent = "Copied to clipboard."; setTimeout(() => status.textContent = "", 2500); };
+  const fallback = () => {
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    try{ document.execCommand("copy"); done(); }
+    catch(e){ status.textContent = "Select the text above to copy."; }
+    document.body.removeChild(ta);
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(fallback);
+  } else { fallback(); }
+}
+
+/* =========================================================================
+   WIRING
+   ========================================================================= */
+document.addEventListener("DOMContentLoaded", () => {
+  // apply brand config in one place
+  document.getElementById("brandName").textContent = CONFIG.BRAND;
+  document.getElementById("creditLine").textContent = CONFIG.CREDIT;
+  document.title = CONFIG.BRAND + " — CAC & Channel Efficiency Analyzer";
+
+  document.getElementById("fileA").addEventListener("change", e => { if(e.target.files[0]) handleFile("A", e.target.files[0]); });
+  document.getElementById("fileB").addEventListener("change", e => { if(e.target.files[0]) handleFile("B", e.target.files[0]); });
+
+  // re-build normalization when channel/source mapping changes
+  ["mapA-channel","mapB-source"].forEach(id => {
+    document.getElementById(id).addEventListener("change", () => { readMaps(); maybeBuildNormalization(); });
+  });
+
+  document.getElementById("setLoaded").addEventListener("change", e => {
+    document.getElementById("loadedFields").classList.toggle("hidden", !e.target.checked);
+  });
+
+  document.getElementById("analyzeBtn").addEventListener("click", analyze);
+  document.getElementById("editBtn").addEventListener("click", () => {
+    document.getElementById("resultsSection").classList.add("hidden");
+    document.getElementById("inputSection").classList.remove("hidden");
+    document.getElementById("inputSection").scrollIntoView({behavior:"smooth", block:"start"});
+  });
+  document.getElementById("printBtn").addEventListener("click", () => window.print());
+  document.getElementById("copyBtn").addEventListener("click", copySummary);
+});
+</script>
+</body>
+</html>
